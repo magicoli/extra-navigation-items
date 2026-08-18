@@ -1,0 +1,83 @@
+# Extra Navigation Items
+
+A tiny Filament plugin that renders a list of `NavigationItem` at a **render hook** instead of
+inside a panel's own navigation — so the items can reach every page of every panel, not just one
+panel's own destinations. Use it for cross-panel shortcuts, a footer credit line, or a single
+entry point another plugin borrows.
+
+It renders through Filament's **own** sidebar / topbar item components, so the items inherit the
+host panel's exact navigation styling — collapse tooltips, active state, spacing — with no CSS of
+its own. At the footer hook, where there is nothing in Filament to delegate to, it renders a plain
+icon / text / link row instead.
+
+> Deliberately **not** "secondary navigation": Filament already documents that term for navigation
+> *inside a page*, which this is not.
+
+## Install
+
+```bash
+composer require magicoli/extra-navigation-items
+```
+
+The service provider is auto-discovered; there is nothing to publish to use it.
+
+## Usage
+
+Attach it to a panel like any Filament plugin. `items()` takes the same `NavigationItem`s
+`$panel->navigationItems()` does.
+
+```php
+use Filament\Navigation\NavigationItem;
+use Filament\View\PanelsRenderHook;
+use Magicoli\ExtraNavigationItems\NavigationItemsPlugin;
+
+$panel
+    // Cross-panel shortcuts, right before the user menu (the default hook).
+    ->plugin(
+        NavigationItemsPlugin::make()->items([
+            NavigationItem::make()->label('Admin')->icon('heroicon-o-cog')->url('/admin'),
+            NavigationItem::make()->label('Calendar')->icon('heroicon-o-calendar')->url('/calendar'),
+        ]),
+    )
+    // A credit line at the very bottom of the panel.
+    ->plugin(
+        NavigationItemsPlugin::make()
+            ->renderHook(PanelsRenderHook::FOOTER)
+            ->items([
+                NavigationItem::make()
+                    ->label(config('app.name').' '.config('app.version'))
+                    ->url('https://github.com/magicoli/extra-navigation-items')
+                    ->openUrlInNewTab(),
+            ]),
+    );
+```
+
+Two instances on the same panel is supported: `getId()` is keyed by the render hook, so the second
+registration never overwrites the first.
+
+### Borrowing the view
+
+Another plugin can render a single item through this plugin's view rather than bespoke markup, so
+its entry looks like real navigation wherever it lands:
+
+```php
+view(NavigationItemsPlugin::VIEW, ['items' => [$item]])->render();
+```
+
+`hookName` is optional there — a missing hook simply means "not the footer".
+
+### Overrides
+
+- `->renderHook(string $hook)` — where the items render (default `USER_MENU_BEFORE`).
+- `->view(string $view)` — a host's own Blade view, for a rendering the default does not cover.
+
+## Notes
+
+- Items are filtered by `isVisible()` **per render**, mirroring what Filament's own
+  `NavigationManager` does — every item's label, URL and visibility stays a live closure.
+- No URL-required filtering: a label-only entry (a footer app-name/version line) is a legitimate
+  use here, unlike a panel's own clickable navigation.
+
+## License
+
+AGPL-3.0-or-later.

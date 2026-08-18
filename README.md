@@ -71,6 +71,30 @@ view(NavigationItemsPlugin::VIEW, ['items' => [$item]])->render();
 - `->renderHook(string $hook)` — where the items render (default `USER_MENU_BEFORE`).
 - `->view(string $view)` — a host's own Blade view, for a rendering the default does not cover.
 
+## The user menu, signed out
+
+Filament renders the user-menu component — and the `USER_MENU_BEFORE` / `USER_MENU_AFTER` hooks
+inside it — only when a user is signed in (its topbar and sidebar guard the component behind an auth
+check). On a public panel that leaves the default placement with nothing to attach to when logged
+out. This package ships opt-in overrides of `filament-panels`' `components/user-menu`,
+`livewire/topbar` and `livewire/sidebar` that render the user menu whether or not a user is signed
+in, so the hooks always have a home. They are forks of Filament's own views — version-coupled by
+nature — so they are **never applied automatically**; publish them into your app to opt in:
+
+```bash
+php artisan vendor:publish --tag=extra-navigation-items-overrides
+```
+
+Once published, the user menu also:
+
+- puts the user's first name beside the avatar in the trigger;
+- turns the profile header into an **Edit profile** link (the name is already in the trigger);
+- signed out, makes the trigger go straight to login — opening a menu only when registration or
+  password reset is also enabled.
+
+Everything is resolved through the `filament()` manager, so it is not tied to any app's routes. The
+footer and trigger styling ship as a Filament-served stylesheet; publish `extra-navigation-items-styles` to restyle.
+
 ## Notes
 
 - Items are filtered by `isVisible()` **per render**, mirroring what Filament's own

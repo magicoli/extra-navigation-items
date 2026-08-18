@@ -57,6 +57,28 @@ it('renders a plain link row at the footer, not the navigation chrome', function
         ->not->toContain('fi-topbar-nav-groups');
 });
 
+it('offers the filament-panels view overrides opt-in, never applying them automatically', function (): void {
+    // The user-menu / topbar / sidebar overrides — which make the menu and its hooks render signed
+    // out — are forks of Filament's own views, so they are published, not forced: a host opts in
+    // with `vendor:publish --tag=extra-navigation-items-overrides`.
+    $paths = \Illuminate\Support\ServiceProvider::pathsToPublish(
+        \Magicoli\ExtraNavigationItems\ExtraNavigationItemsServiceProvider::class,
+        'extra-navigation-items-overrides',
+    );
+
+    $source = array_key_first($paths);
+
+    expect($paths)
+        ->not->toBeEmpty()->and(is_file($source . '/components/user-menu.blade.php'))->toBeTrue()->and(is_file($source
+        . '/livewire/topbar.blade.php'))->toBeTrue()->and(is_file($source . '/livewire/sidebar.blade.php'))->toBeTrue()
+        // Not applied on its own: the stock Filament view (under vendor/filament) still wins
+        // until a host publishes — not the override under the package's own resources/views.
+        ->and(view('filament-panels::components.user-menu')->getPath())->toContain('vendor/filament')->and(
+            view('filament-panels::components.user-menu')->getPath(),
+        )
+        ->not->toContain('resources/views/filament-panels');
+});
+
 it('lets a host override the default view', function (): void {
     $plugin = NavigationItemsPlugin::make()->view('host::custom-navigation');
 

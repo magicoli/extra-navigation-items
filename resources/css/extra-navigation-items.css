@@ -1,0 +1,57 @@
+/*
+ * The package's own styling, served by Filament (FilamentAsset::register). Plain CSS on purpose:
+ * Filament publishes this file verbatim through `filament:assets`, so an @import or a Tailwind
+ * directive would reach the browser unprocessed. A host may restyle by publishing its own copy.
+ */
+
+/*
+ * The user-menu trigger holds an avatar and the user's first name side by side. Filament lays the
+ * sidebar variant out as a row but leaves the others with nothing, and `fi-user-menu-trigger-text`
+ * carries no styling of its own — so without this the name wraps under the avatar. Both containers,
+ * because the trigger appears in the topbar on ordinary pages and in `fi-simple-user-menu-ctn` on
+ * the simple layout; listed rather than styling `.fi-user-menu-trigger` outright so the sidebar
+ * variant keeps the spacing Filament gives it.
+ */
+.fi-topbar .fi-user-menu-trigger,
+.fi-simple-user-menu-ctn .fi-user-menu-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/*
+ * The footer credit line rendered at PanelsRenderHook::FOOTER. Nothing in Filament styles it — the
+ * FOOTER hook is bare — so a plain, quiet centred row is defined here, enough that a host gets a
+ * presentable footer without adding CSS of its own.
+ */
+.bottom-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1.5rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.08);
+    font-size: 0.8125rem;
+    color: #6b7280;
+}
+
+.bottom-bar nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bottom-bar a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.bottom-bar a:hover {
+    text-decoration: underline;
+}
+
+.dark .bottom-bar {
+    border-top-color: rgba(255, 255, 255, 0.1);
+    color: #9ca3af;
+}

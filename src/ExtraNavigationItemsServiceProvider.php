@@ -19,6 +19,13 @@ class ExtraNavigationItemsServiceProvider extends PackageServiceProvider
         $package->name('extra-navigation-items')->hasViews();
     }
 
+    public function packageRegistered(): void
+    {
+        // Shared across every NavigationItemsPlugin instance in a request, so calls at the same
+        // hook merge into one menu instead of each standing up its own. See NavigationItemsRegistry.
+        $this->app->singleton(NavigationItemsRegistry::class);
+    }
+
     public function packageBooted(): void
     {
         // The package's own stylesheet, served by Filament: the footer (this package's own view)

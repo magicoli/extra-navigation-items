@@ -7,9 +7,7 @@ namespace Magicoli\ExtraNavigationItems;
 use Filament\Contracts\Plugin;
 use Filament\Navigation\NavigationItem;
 use Filament\Panel;
-use Filament\Support\Facades\FilamentView;
 use Filament\View\PanelsRenderHook;
-use Illuminate\View\View;
 
 /**
  * A list of NavigationItem — the same arguments $panel->navigationItems() takes — rendered at a
@@ -24,6 +22,12 @@ use Illuminate\View\View;
  *   this class's VIEW rather than bespoke markup that would look out of place next to real
  *   navigation.
  *
+ * Each call ADDS to the one menu at its hook rather than standing up a separate one: two callers
+ * at the same hook — a panel's own shortcuts and a module's extra entry, say — build a single menu
+ * in registration order, with no second strip and its stray spacing. The merging happens in
+ * {@see NavigationItemsRegistry}. A caller that genuinely wants an independent second menu at a
+ * shared hook gives it its own id() — the exception, not the default.
+ *
  * Deliberately not called "secondary navigation": Filament already documents that term for
  * navigation *inside* a page, which this is not.
  *
@@ -31,10 +35,9 @@ use Illuminate\View\View;
  * whichever the current UserMenuPosition matches, the same components the main nav uses — rather
  * than bespoke markup: that is what gets these items sidebar-collapse tooltips, active-state
  * highlighting and the exact visual language of the host panel's own navigation for free, with no
- * CSS of this package's own to keep in sync with a host's theme. At FOOTER it renders as a plain
- * text/icon/link row instead: a footer credit line is not part of a panel's collapsible
- * navigation chrome, and Filament has nothing to delegate that rendering to. A host wanting a
- * completely different rendering can supply its own view via view().
+ * CSS of this package's own to keep in sync with a host's theme. At FOOTER it renders a plain nav
+ * row instead — the footer hook has no navigation chrome to borrow. A host wanting a completely
+ * different rendering can supply its own view via view().
  *
  * No URL-required filtering, unlike NavigationManager's own pipeline for a panel's own
  * navigationItems() (`filled($item->getChildItems()) || filled($item->getUrl())`, see
@@ -44,13 +47,15 @@ use Illuminate\View\View;
  */
 class NavigationItemsPlugin implements Plugin
 {
-    /** The view VIEW renders by default — sidebar/topbar/footer item chrome, nothing else. */
+    /** The view VIEW renders by default — sidebar/topbar item chrome, or a footer nav row. */
     public const VIEW = 'extra-navigation-items::navigation-items';
 
     /** @var array<int, NavigationItem> */
     protected array $items = [];
 
     protected string $renderHookName = PanelsRenderHook::USER_MENU_BEFORE;
+
+    protected ?string $groupId = null;
 
     protected string $view = self::VIEW;
 
@@ -75,7 +80,18 @@ class NavigationItemsPlugin implements Plugin
         return $this;
     }
 
-    /** Override the default sidebar/topbar/footer-item rendering with a host's own view. */
+    /**
+     * Group these items under a menu id of your own instead of the default (the hook), to keep a
+     * separate, independent menu at a hook another registration already uses.
+     */
+    public function id(string $id): static
+    {
+        $this->groupId = $id;
+
+        return $this;
+    }
+
+    /** Override the default sidebar/topbar/footer rendering with a host's own view. */
     public function view(string $view): static
     {
         $this->view = $view;
@@ -84,16 +100,14 @@ class NavigationItemsPlugin implements Plugin
     }
 
     /**
-     * Keyed by the hook it targets, not a fixed string: a host may attach more than one instance
-     * of this plugin to the same panel (its own cross-panel shortcuts alongside a footer, say),
-     * and Filament stores plugins by getId() — see Panel::plugin(), `$this->plugins[$plugin->
-     * getId()] = $plugin`. A fixed id would let the second registration silently replace the
-     * first in that array, and only the survivor's boot() — hence its render hook — would ever
-     * run.
+     * Unique per instance, deliberately: Filament stores plugins by getId() (Panel::plugin,
+     * `$this->plugins[$plugin->getId()] = $plugin`), so a shared id would let a second registration
+     * silently replace the first and drop its items. Every instance must survive that dedup to
+     * reach the registry — where the actual merging happens, by hook or by id().
      */
     public function getId(): string
     {
-        return 'navigation-items-plugin:' . $this->renderHookName;
+        return 'navigation-items-plugin:' . spl_object_id($this);
     }
 
     public function register(Panel $panel): void
@@ -103,28 +117,11 @@ class NavigationItemsPlugin implements Plugin
 
     public function boot(Panel $panel): void
     {
-        FilamentView::registerRenderHook($this->renderHookName, fn(): ?View => (
-            ($items = $this->visibleItems()) ? view($this->view, [
-                    'items' => $items,
-                    'hookName' => $this->renderHookName,
-                ]) : null
-        ));
-    }
-
-    /**
-     * Resolved per render, not once at registration: every item's label, URL and visibility is a
-     * closure reading the current user and tenant, and this plugin is configured once for a panel
-     * that then serves every request. Filtering by isVisible() mirrors what NavigationManager
-     * itself does before a NavigationGroup/item component ever sees an item — see
-     * FilamentManager::getNavigation().
-     *
-     * @return array<int, NavigationItem>
-     */
-    protected function visibleItems(): array
-    {
-        return collect($this->items)
-            ->filter(fn(NavigationItem $item): bool => $item->isVisible())
-            ->values()
-            ->all();
+        app(NavigationItemsRegistry::class)->push(
+            $this->renderHookName,
+            $this->groupId ?? $this->renderHookName,
+            $this->items,
+            $this->view,
+        );
     }
 }

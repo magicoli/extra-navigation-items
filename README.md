@@ -5,10 +5,14 @@ inside a panel's own navigation — so the items can reach every page of every p
 panel's own destinations. Use it for cross-panel shortcuts, a footer credit line, or a single
 entry point another plugin borrows.
 
-It renders through Filament's **own** sidebar / topbar item components, so the items inherit the
-host panel's exact navigation styling — collapse tooltips, active state, spacing — with no CSS of
-its own. At the footer hook, where there is nothing in Filament to delegate to, it renders a plain
-icon / text / link row instead.
+At the **user menu** — its default location — the items sit inside it, in the topbar or the sidebar,
+so there they render through Filament's own item component for that position and inherit its exact
+styling, tooltips and active state. That is the one standard place it recognises.
+
+At **any other hook** it is a menu of its own: it never borrows the main navigation's markup or
+position, it just renders a plain `<ul>` of links, the same wherever it lands, carrying an
+`extra-navigation-<group>` class (see below) so a host can style one placement — a footer strip,
+say — without the package presuming anything about where it sits.
 
 > Deliberately **not** "secondary navigation": Filament already documents that term for navigation
 > *inside a page*, which this is not.
@@ -52,8 +56,17 @@ $panel
     );
 ```
 
-Two instances on the same panel is supported: `getId()` is keyed by the render hook, so the second
-registration never overwrites the first.
+Calls at the same hook **add to the one menu** there rather than each standing up a separate one:
+two callers at `USER_MENU_BEFORE` — a panel's own shortcuts and a module's extra entry, say — build
+a single menu, in registration order. To keep an independent second menu at a shared hook, give it
+its own id:
+
+```php
+NavigationItemsPlugin::make()
+    ->renderHook(PanelsRenderHook::FOOTER)
+    ->id('social')
+    ->items([...]);
+```
 
 ### Borrowing the view
 
@@ -64,7 +77,9 @@ its entry looks like real navigation wherever it lands:
 view(NavigationItemsPlugin::VIEW, ['items' => [$item]])->render();
 ```
 
-`hookName` is optional there — a missing hook simply means "not the footer".
+The menu's `<ul>` carries an `extra-navigation-<group>` class (the group being the hook, or an
+explicit `id()`), so a host can style one placement in CSS without the package presuming anything
+about it.
 
 ### Overrides
 
@@ -93,7 +108,7 @@ Once published, the user menu also:
   password reset is also enabled.
 
 Everything is resolved through the `filament()` manager, so it is not tied to any app's routes. The
-footer and trigger styling ship as a Filament-served stylesheet; publish `extra-navigation-items-styles` to restyle.
+user-menu trigger styling ships as a Filament-served stylesheet; publish `extra-navigation-items-styles` to restyle.
 
 ## Notes
 

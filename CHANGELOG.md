@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- fix: reach user-menu-hook items from the mobile drawer, not just the topbar
+
 ## 0.1.0 Initial release
 - NavitagionItemsPlugin()
 - NavigationItemsRegistry (singleton) accumulates items per (hook, group),

@@ -1,7 +1,7 @@
 {
     "name": "magicoli/extra-navigation-items",
     "description": "Filament plugin: render extra NavigationItem lists at any render hook outside the panel's own navigation.",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "type": "library",
     "license": "AGPL-3.0-or-later",
     "keywords": [

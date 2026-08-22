@@ -76,4 +76,42 @@ class NavigationItemsRegistry
 
         return $html;
     }
+
+    /**
+     * Same items as {@see render()}, but forced into the sidebar-item markup regardless of the
+     * panel's actual UserMenuPosition.
+     *
+     * USER_MENU_BEFORE/AFTER render exactly once, wherever the panel's single user-menu component
+     * lives — the topbar when UserMenuPosition is Topbar (Filament's default with topNavigation()).
+     * There, Filament's own CSS hides `.fi-topbar-nav-groups` below its `lg` breakpoint, since the
+     * topbar's duplicate of the panel's real navigation exists only for desktop — its mobile
+     * fallback is the sidebar drawer the hamburger opens, which the SAME navigation always renders
+     * into regardless of position. This package's items have no such standing duplicate: at
+     * Topbar position, the sidebar's own user-menu (and the hook inside it) never renders at all,
+     * so on mobile the items are hidden in the topbar and absent from the drawer — reachable
+     * nowhere. The published sidebar override calls this to add that missing duplicate, wrapped in
+     * a mobile-only class so it does not double up with the topbar copy on desktop.
+     */
+    public function renderForSidebarFallback(string $hook): string
+    {
+        $html = '';
+
+        foreach ($this->menus[$hook] ?? [] as $group => $menu) {
+            $items = collect($menu['items'])
+                ->filter(fn(NavigationItem $item): bool => $item->isVisible())
+                ->values()
+                ->all();
+
+            if ($items !== []) {
+                $html .= view($menu['view'], [
+                    'items' => $items,
+                    'hookName' => $hook,
+                    'group' => $group,
+                    'forceSidebar' => true,
+                ])->render();
+            }
+        }
+
+        return $html;
+    }
 }

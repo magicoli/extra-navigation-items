@@ -22,7 +22,11 @@
         [PanelsRenderHook::USER_MENU_BEFORE, PanelsRenderHook::USER_MENU_AFTER],
         true,
     );
-    $inSidebar = $atUserMenu && filament()->getUserMenuPosition() === UserMenuPosition::Sidebar;
+    // forceSidebar: the sidebar override's mobile fallback (see NavigationItemsRegistry::
+    // renderForSidebarFallback()) renders these items with sidebar-item markup even when the
+    // panel's real UserMenuPosition is Topbar — that markup is what the mobile drawer needs,
+    // regardless of where the on-screen user-menu trigger itself lives.
+    $inSidebar = $atUserMenu && ($forceSidebar ?? (filament()->getUserMenuPosition() === UserMenuPosition::Sidebar));
     $groupClass = filled($group ?? null) ? 'extra-navigation-' . Str::slug($group) : null;
 @endphp
 

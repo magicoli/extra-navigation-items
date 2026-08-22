@@ -136,6 +136,39 @@ test('renders items with no group when the view is borrowed directly', function 
     expect($rendered)->toContain('Docs')->toContain('https://example.test')->not->toContain('extra-navigation-');
 });
 
+test('forceSidebar renders sidebar-item markup at the user menu regardless of UserMenuPosition', function (): void {
+    // The mobile drawer fallback (NavigationItemsRegistry::renderForSidebarFallback()) needs
+    // sidebar-item markup even when the panel's real UserMenuPosition is Topbar - it renders into
+    // the sidebar drawer, not wherever the on-screen trigger lives.
+    $rendered = view(NavigationItemsPlugin::VIEW, [
+        'items' => [NavigationItem::make()->label('Docs')->url('https://example.test')],
+        'hookName' => PanelsRenderHook::USER_MENU_BEFORE,
+        'forceSidebar' => true,
+    ])->render();
+
+    expect($rendered)
+        ->toContain('fi-sidebar-group-items')
+        ->not->toContain('fi-topbar-nav-groups')
+        ->toContain('Docs');
+});
+
+test('renderForSidebarFallback renders the same items as render(), with sidebar markup', function (): void {
+    app(NavigationItemsRegistry::class)->push(
+        PanelsRenderHook::USER_MENU_BEFORE,
+        PanelsRenderHook::USER_MENU_BEFORE,
+        [
+            NavigationItem::make()->label('Mobile shortcut')->url('https://example.test'),
+        ],
+        NavigationItemsPlugin::VIEW,
+    );
+
+    $html = app(NavigationItemsRegistry::class)->renderForSidebarFallback(PanelsRenderHook::USER_MENU_BEFORE);
+
+    expect($html)
+        ->toContain('fi-sidebar-group-items')
+        ->toContain('Mobile shortcut');
+});
+
 test('lets a host override the default view', function (): void {
     $plugin = NavigationItemsPlugin::make()->view('host::custom-navigation');
 
